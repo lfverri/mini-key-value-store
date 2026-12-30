@@ -45,6 +45,11 @@ public class InMemoryKeyValueStore<K, V> implements KeyValueStore<K, V> {
     }
   }
 
+  @Override
+  public Map<K, V> snapshot(){
+    return Map.copyOf(entries);
+  }
+
   private void validateValue(V value) {
     if (value == null) {
       throw new InvalidEntryException("Value cannot be null");

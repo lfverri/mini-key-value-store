@@ -6,6 +6,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class BTree<K, V> implements KeyValueStore<K, V> {
 
@@ -48,6 +51,14 @@ public class BTree<K, V> implements KeyValueStore<K, V> {
   @Override
   public int size() {
     return size;
+  }
+
+  @Override
+
+  public Map<K, V> snapshot() {
+    Map<K, V> entries = new LinkedHashMap<>();
+    collectEntriesInOrder(root, entries);
+    return Collections.unmodifiableMap(entries);
   }
 
   @Override
@@ -333,6 +344,26 @@ public class BTree<K, V> implements KeyValueStore<K, V> {
     }
 
     return new Entry<>(node.keys.get(0), node.values.get(0));
+  }
+
+  private void collectEntriesInOrder(
+      Node<K, V> node,
+      Map<K, V> destination
+  ) {
+    for (int index = 0; index < node.keys.size(); index++) {
+      if (!node.leaf) {
+        collectEntriesInOrder(node.children.get(index), destination);
+      }
+
+      destination.put(node.keys.get(index), node.values.get(index));
+    }
+
+    if (!node.leaf) {
+      collectEntriesInOrder(
+          node.children.get(node.children.size() - 1),
+          destination
+      );
+    }
   }
 
   private int findKeyIndex(Node<K, V> node, K key) {

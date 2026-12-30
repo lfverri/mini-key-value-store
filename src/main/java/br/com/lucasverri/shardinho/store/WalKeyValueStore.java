@@ -3,7 +3,8 @@ package br.com.lucasverri.shardinho.store;
 import br.com.lucasverri.shardinho.exception.InvalidEntryException;
 import br.com.lucasverri.shardinho.wal.WalEntry;
 import br.com.lucasverri.shardinho.wal.WriteAheadLog;
-
+import java.security.PublicKey;
+import java.util.Map;
 import java.util.Optional;
 
 public class WalKeyValueStore<K, V> implements KeyValueStore<K, V> {
@@ -74,6 +75,11 @@ public class WalKeyValueStore<K, V> implements KeyValueStore<K, V> {
   @Override
   public int size() {
     return delegate.size();
+  }
+
+  @Override
+  public Map<K, V> snapshot(){
+    return delegate.snapshot();
   }
 
   private void replayLog() {

@@ -2,7 +2,7 @@ package br.com.lucasverri.shardinho.concurrent;
 
 import br.com.lucasverri.shardinho.exception.InvalidEntryException;
 import br.com.lucasverri.shardinho.store.KeyValueStore;
-
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -40,6 +40,11 @@ public class ConcurrentHashMapKeyValueStore<K, V>
   @Override
   public int size() {
     return entries.size();
+  }
+
+  @Override
+  public Map<K, V> snapshot() {
+    return Map.copyOf(entries);
   }
 
   private void validateKey(K key) {

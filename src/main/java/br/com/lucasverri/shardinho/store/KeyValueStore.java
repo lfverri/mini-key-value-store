@@ -1,6 +1,7 @@
 package br.com.lucasverri.shardinho.store;
 
 import java.util.Optional;
+import java.util.Map;
 
 public interface KeyValueStore<K, V> {
 
@@ -13,4 +14,6 @@ public interface KeyValueStore<K, V> {
   boolean containsKey(K key);
 
   int size();
+
+  Map<K, V> snapshot();
 }

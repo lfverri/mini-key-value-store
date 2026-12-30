@@ -2,7 +2,7 @@ package br.com.lucasverri.shardinho.sharding;
 
 import br.com.lucasverri.shardinho.exception.InvalidEntryException;
 import br.com.lucasverri.shardinho.store.KeyValueStore;
-
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -49,10 +49,22 @@ public class ShardedKeyValueStore<K, V, S> implements KeyValueStore<K, V> {
 
   @Override
   public int size() {
-    return shards.values()
+    return shards
+        .values()
         .stream()
         .mapToInt(KeyValueStore::size)
         .sum();
+  }
+
+  @Override
+  public Map<K, V> snapshot() {
+    Map<K, V> entries = new HashMap<>();
+
+    for (KeyValueStore<K, V> shard : shards.values()) {
+      entries.putAll(shard.snapshot());
+    }
+
+    return Map.copyOf(entries);
   }
 
   private KeyValueStore<K, V> storeFor(K key) {
