@@ -34,6 +34,7 @@ O CLI aceita os comandos:
 | `get <chave>` | Consulta um valor |
 | `delete <chave>` | Remove um valor |
 | `size` | Exibe a quantidade de chaves |
+| `show` | Mostra todas as entradas |
 | `help` | Lista os comandos |
 | `exit` ou `quit` | Encerra o programa |
 
