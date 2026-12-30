@@ -40,6 +40,33 @@ O CLI aceita os comandos:
 
 O armazenamento usado pelo CLI é carregado e persistido no arquivo `data/shardinho.wal`, relativo ao diretório de execução. Para iniciar sem os dados anteriores, pare o programa e remova esse arquivo. O CLI usa um codec UTF-8 para chaves e valores; valores podem conter espaços, mas chaves não.
 
+## Laboratório de B-tree e sharding
+
+Para acompanhar splits, níveis da B-tree, distribuição entre shards e remapeamento de chaves ao adicionar um shard:
+
+```bash
+./mvnw package
+java -cp target/classes br.com.lucasverri.shardinho.btree.BTreeAndShardingLab
+```
+
+O laboratório também compõe uma B-tree por shard e demonstra que trocar o roteador não migra os dados automaticamente; a cópia das chaves remapeadas é simulada separadamente. Tudo roda na mesma JVM, sem rede ou coordenação distribuída.
+
+Para experimentar interativamente, inicie o JShell depois de compilar:
+
+```bash
+jshell --class-path target/classes
+```
+
+```java
+import br.com.lucasverri.shardinho.btree.BTree;
+import java.util.Comparator;
+var tree = new BTree<Integer, String>(2, Comparator.naturalOrder());
+for (int key : new int[]{10, 20, 5, 6, 12, 30, 7, 17}) tree.put(key, "v" + key);
+tree.snapshot()
+```
+
+Para observar a estrutura interna passo a passo, execute `BTreeAndShardingLab.main` no debugger e coloque breakpoints em `BTree.splitChild`, `BTree.fillChild`, `BTree.borrowFromPreviousSibling`, `BTree.borrowFromNextSibling` e `BTree.mergeChildren`.
+
 ## Componentes
 
 - `KeyValueStore<K, V>` define a interface comum (`get`, `put`, `delete`, `containsKey` e `size`).

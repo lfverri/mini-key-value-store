@@ -2,13 +2,15 @@ package br.com.lucasverri.shardinho.btree;
 
 import br.com.lucasverri.shardinho.exception.InvalidEntryException;
 import br.com.lucasverri.shardinho.store.KeyValueStore;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class BTree<K, V> implements KeyValueStore<K, V> {
 
@@ -59,6 +61,31 @@ public class BTree<K, V> implements KeyValueStore<K, V> {
     Map<K, V> entries = new LinkedHashMap<>();
     collectEntriesInOrder(root, entries);
     return Collections.unmodifiableMap(entries);
+  }
+
+  List<List<List<K>>> levelsSnapshot() {
+    List<List<List<K>>> levels = new ArrayList<>();
+    Deque<Node<K, V>> currentLevel = new ArrayDeque<>();
+    currentLevel.add(root);
+
+    while (!currentLevel.isEmpty()) {
+      List<List<K>> levelKeys = new ArrayList<>();
+      Deque<Node<K, V>> nextLevel = new ArrayDeque<>();
+
+      while (!currentLevel.isEmpty()) {
+        Node<K, V> node = currentLevel.remove();
+        levelKeys.add(List.copyOf(node.keys));
+
+        if (!node.leaf) {
+          nextLevel.addAll(node.children);
+        }
+      }
+
+      levels.add(List.copyOf(levelKeys));
+      currentLevel = nextLevel;
+    }
+
+    return List.copyOf(levels);
   }
 
   @Override

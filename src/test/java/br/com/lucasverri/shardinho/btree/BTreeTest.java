@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -64,6 +65,21 @@ class BTreeTest {
           reverseTree.get(key)
       );
     }
+  }
+
+  @Test
+  void exposesImmutableKeySnapshotsGroupedByLevelForLab() {
+    for (int key = 1; key <= 4; key++) {
+      tree.put(key, "value-" + key);
+    }
+
+    assertEquals(
+        List.of(
+            List.of(List.of(2)),
+            List.of(List.of(1), List.of(3, 4))
+        ),
+        tree.levelsSnapshot()
+    );
   }
 
   @Test
