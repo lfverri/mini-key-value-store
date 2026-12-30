@@ -68,35 +68,65 @@ tree.snapshot()
 Para observar a estrutura interna passo a passo, execute `BTreeAndShardingLab.main` no debugger e coloque breakpoints em `BTree.splitChild`, `BTree.fillChild`, `BTree.borrowFromPreviousSibling`, `BTree.borrowFromNextSibling` e `BTree.mergeChildren`.
 
 ## Arquitetura e proposta
-
-O diagrama separa a composição usada pelo CLI dos componentes disponíveis para experimentos como biblioteca. As setas contínuas mostram dependências e delegação; as tracejadas indicam implementações do contrato `KeyValueStore`.
-
 ```mermaid
-flowchart LR
-    CLI[ShardinhoCli] --> WKS[WalKeyValueStore]
-    WKS -->|store base| MEM[InMemoryKeyValueStore]
-    WKS -->|append e replay| WAL[WriteAheadLog]
-    WAL --> SER[WalEntrySerializer]
-    SER --> CODEC[Utf8StringKeyValueCodec]
-    WAL --> FILE[(data/shardinho.wal)]
+sequenceDiagram
+    actor App as Aplicação
+    participant Sharded as ShardedKeyValueStore
+    participant Router as ShardRouter
+    participant Store as Shard KeyValueStore
+    participant WAL as WriteAheadLog
 
-    subgraph LIB[Componentes para composição como biblioteca]
-        KVS[KeyValueStore]
-        KVS -. implementado por .-> MEM2[InMemoryKeyValueStore]
-        KVS -. implementado por .-> BT[BTree]
-        KVS -. implementado por .-> CHM[ConcurrentHashMapKeyValueStore]
-        KVS -. implementado por .-> RW[ReadWriteLockedKeyValueStore]
-        KVS -. implementado por .-> WKS2[WalKeyValueStore]
-        RW -->|envolve| KVS
+    Note over Router: HashShardRouter ou ConsistentHashShardRouter
+    Note over Store: InMemory, BTree ou ConcurrentHashMap
+    Note over Store: Pode ser envolvido por ReadWriteLockedKeyValueStore
 
-        SH[ShardedKeyValueStore] --> ROUTER[ShardRouter]
-        ROUTER -. implementado por .-> HASH[HashShardRouter]
-        ROUTER -. implementado por .-> CONS[ConsistentHashShardRouter]
-        SH -->|roteia para stores configurados| SHARDS[Shards: KeyValueStore]
+    App->>Sharded: gravar chave e valor
+    Sharded->>Router: escolher shard pela chave
+    Router-->>Sharded: shard selecionado
+    Sharded->>Store: gravar chave e valor
+
+    opt Store configurado com WalKeyValueStore
+        Store->>WAL: append da entrada
+        WAL-->>Store: entrada persistida
     end
+
+    Store-->>Sharded: operação concluída
+    Sharded-->>App: resultado
 ```
 
+## Fluxo da CLI
 O CLI compõe `WalKeyValueStore` sobre `InMemoryKeyValueStore`. B-tree, stores concorrentes e sharding são alternativas independentes de composição; o laboratório demonstra sharding local na mesma JVM, sem rede ou coordenação distribuída.
+
+``` mermaid
+sequenceDiagram
+  actor User as Usuário
+  participant CLI as ShardinhoCli
+  participant WKS as WalKeyValueStore
+  participant Mem as InMemoryKeyValueStore
+  participant WAL as WriteAheadLog
+
+  Note over WAL: Usa o arquivo data/shardinho.wal
+
+  User->>CLI: inicia a aplicação
+  CLI->>WKS: abrir store
+  WKS->>WAL: solicitar replay
+  WAL-->>WKS: registros recuperados
+  WKS->>Mem: reconstruir estado
+
+  User->>CLI: comando de escrita
+  CLI->>WKS: salvar chave e valor
+  WKS->>WAL: append da entrada
+  WAL-->>WKS: entrada persistida
+  WKS->>Mem: atualizar estado
+  WKS-->>CLI: operação concluída
+
+  User->>CLI: show
+  CLI->>WKS: listar registros
+  WKS->>Mem: consultar registros
+  Mem-->>WKS: chave e valor
+  WKS-->>CLI: registros
+  CLI-->>User: exibir tabela
+```
 
 ## Componentes
 
