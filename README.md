@@ -67,6 +67,37 @@ tree.snapshot()
 
 Para observar a estrutura interna passo a passo, execute `BTreeAndShardingLab.main` no debugger e coloque breakpoints em `BTree.splitChild`, `BTree.fillChild`, `BTree.borrowFromPreviousSibling`, `BTree.borrowFromNextSibling` e `BTree.mergeChildren`.
 
+## Arquitetura e proposta
+
+O diagrama separa a composição usada pelo CLI dos componentes disponíveis para experimentos como biblioteca. As setas contínuas mostram dependências e delegação; as tracejadas indicam implementações do contrato `KeyValueStore`.
+
+```mermaid
+flowchart LR
+    CLI[ShardinhoCli] --> WKS[WalKeyValueStore]
+    WKS -->|store base| MEM[InMemoryKeyValueStore]
+    WKS -->|append e replay| WAL[WriteAheadLog]
+    WAL --> SER[WalEntrySerializer]
+    SER --> CODEC[Utf8StringKeyValueCodec]
+    WAL --> FILE[(data/shardinho.wal)]
+
+    subgraph LIB[Componentes para composição como biblioteca]
+        KVS[KeyValueStore]
+        KVS -. implementado por .-> MEM2[InMemoryKeyValueStore]
+        KVS -. implementado por .-> BT[BTree]
+        KVS -. implementado por .-> CHM[ConcurrentHashMapKeyValueStore]
+        KVS -. implementado por .-> RW[ReadWriteLockedKeyValueStore]
+        KVS -. implementado por .-> WKS2[WalKeyValueStore]
+        RW -->|envolve| KVS
+
+        SH[ShardedKeyValueStore] --> ROUTER[ShardRouter]
+        ROUTER -. implementado por .-> HASH[HashShardRouter]
+        ROUTER -. implementado por .-> CONS[ConsistentHashShardRouter]
+        SH -->|roteia para stores configurados| SHARDS[Shards: KeyValueStore]
+    end
+```
+
+O CLI compõe `WalKeyValueStore` sobre `InMemoryKeyValueStore`. B-tree, stores concorrentes e sharding são alternativas independentes de composição; o laboratório demonstra sharding local na mesma JVM, sem rede ou coordenação distribuída.
+
 ## Componentes
 
 - `KeyValueStore<K, V>` define a interface comum (`get`, `put`, `delete`, `containsKey` e `size`).
